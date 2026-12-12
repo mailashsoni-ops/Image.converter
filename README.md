@@ -1,7 +1,7 @@
-# Image Converter Pro (v2.0)
+[# Image Converter Pro (v2.0)
 
 Privacy-first, 100% browser-side image converter supporting 20+ input formats (including iOS 18+ HEIC/HEIF) and 17 output formats with zero uploads.
-
+SS
 ## Quick Start
 
 Because the app uses native ES Modules (`<script type="module">`), serve the folder with any local static server (rather than double-clicking `index.html` over `file://`):
@@ -31,3 +31,4 @@ npm run build:css
 - `js/heic-decoder.js` — ISO-BMFF `ftyp` sniffer, native Safari fast path, and lazy-loaded `libheif-js@1.23.5` WASM decoder for iOS 18+ HEIC compatibility.
 - `js/zip-stream.js` — Streaming ZIP and Favicon Pack generator using `JSZip.generateInternalStream()`.
 - `js/formats.js` — Offline pure-JS encoders/decoders for BMP, TGA, ICO, QOI, PPM, PGM, PBM, TIFF, GIF89a, SVG, PDF, and Base64.
+](https://github.com/mailashsoni-ops/Image.converter)
