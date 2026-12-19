@@ -1,9 +1,6 @@
 // js/heic-decoder.js
 // Upgraded HEIC/HEIF decoder for iOS 18+ compatibility using lazy-loaded libheif-js@1.23.5 WASM
 
-const MAX_PIXELS = 50_000_000; // 50 megapixels
-const TOO_LARGE_MSG =
-  'This image is too large to process in the browser (max ~50 megapixels). Please resize it first.';
 const HEIC_BRANDS = new Set([
   'heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis', 'hevm', 'hevs'
 ]);
@@ -65,17 +62,13 @@ function isPrimaryImage(lib, img) {
 }
 
 /**
- * Decodes HEIC/HEIF into a Canvas with pre-allocation 50 MP pixel budget enforcement
- * and guaranteed WASM handle cleanup.
+ * Decodes HEIC/HEIF into a Canvas with guaranteed WASM handle cleanup.
  */
-export async function decodeHeicToCanvas(file, maxPixels = MAX_PIXELS) {
+export async function decodeHeicToCanvas(file) {
   // Fast path: Safari 17+ / OS-native HEIC decoding requires zero WASM download
   try {
     const nativeBitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     try {
-      if (nativeBitmap.width * nativeBitmap.height > maxPixels) {
-        throw new Error(TOO_LARGE_MSG);
-      }
       const canvas = document.createElement('canvas');
       canvas.width = nativeBitmap.width;
       canvas.height = nativeBitmap.height;
@@ -85,8 +78,8 @@ export async function decodeHeicToCanvas(file, maxPixels = MAX_PIXELS) {
     } finally {
       nativeBitmap.close();
     }
-  } catch (err) {
-    if (err?.message === TOO_LARGE_MSG) throw err;
+  } catch {
+    // Fall back to libheif WASM
   }
 
   // Fallback: modern libheif WASM decoder
@@ -104,11 +97,6 @@ export async function decodeHeicToCanvas(file, maxPixels = MAX_PIXELS) {
     const primary = images.find((im) => isPrimaryImage(lib, im)) || images[0];
     const width = primary.get_width();
     const height = primary.get_height();
-
-    // Enforce 50 MP ceiling BEFORE allocating 4 * W * H bytes
-    if (width * height > maxPixels) {
-      throw new Error(TOO_LARGE_MSG);
-    }
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
