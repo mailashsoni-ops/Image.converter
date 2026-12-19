@@ -183,9 +183,9 @@
                   </div>
                   <select id="formatSelect">
                     <optgroup label="Modern Web (Recommended)">
-                      <option value="image/webp" selected>WEBP — Smallest size, great quality</option>
+                      <option value="image/webp">WEBP — Smallest size, great quality</option>
                       <option value="image/avif">AVIF — Next-gen compression</option>
-                      <option value="image/jpeg">JPG — Universal photos</option>
+                      <option value="image/jpeg" selected>JPG — Universal photos</option>
                       <option value="image/png">PNG — Lossless &amp; transparent</option>
                     </optgroup>
                     <optgroup label="Documents &amp; Icons">
@@ -211,9 +211,9 @@
                 <div class="control-group" id="qualityGroup">
                   <div class="label-row">
                     <label for="qualitySlider">Quality</label>
-                    <span class="range-value" id="qualityValue">85%</span>
+                    <span class="range-value" id="qualityValue">100%</span>
                   </div>
-                  <input type="range" id="qualitySlider" min="10" max="100" value="85">
+                  <input type="range" id="qualitySlider" min="10" max="100" value="100">
                   <p class="microcopy">80–90% gives the best balance of sharp detail and small file size.</p>
                 </div>
 
@@ -554,7 +554,7 @@
   <div class="mobile-sticky-bar" aria-label="Quick convert bar">
     <div class="sticky-meta">
       <span class="sticky-count" id="stickyCount">0 files</span>
-      <span class="sticky-format" id="stickyFormat">→ WEBP</span>
+      <span class="sticky-format" id="stickyFormat">→ JPG</span>
     </div>
     <button type="button" class="btn-primary" id="mobileConvertBtn" disabled>Convert Now</button>
   </div>
