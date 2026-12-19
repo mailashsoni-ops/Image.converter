@@ -390,17 +390,119 @@ function blobToDataURL(blob) {
 
 // ---- Specialty Input Decoders (TGA, QOI, PNM, TIFF via UTIF) ----
 
-export async function decodeSpecialtyFileToCanvas(file, maxPixels) {
+function decodePNM(bytes) {
+  const magic = String.fromCharCode(bytes[0], bytes[1]);
+  const isAscii = magic === 'P1' || magic === 'P2' || magic === 'P3';
+  const isBinary = magic === 'P4' || magic === 'P5' || magic === 'P6';
+  if (!isAscii && !isBinary) return null;
+
+  let pos = 2;
+  const readToken = () => {
+    while (pos < bytes.length) {
+      const c = bytes[pos];
+      if (c === 35) { // '#' comment
+        while (pos < bytes.length && bytes[pos] !== 10 && bytes[pos] !== 13) pos++;
+      } else if (c === 9 || c === 10 || c === 13 || c === 32) {
+        pos++;
+      } else {
+        break;
+      }
+    }
+    let start = pos;
+    while (pos < bytes.length) {
+      const c = bytes[pos];
+      if (c === 9 || c === 10 || c === 13 || c === 32 || c === 35) break;
+      pos++;
+    }
+    return new TextDecoder().decode(bytes.subarray(start, pos));
+  };
+
+  const w = parseInt(readToken(), 10);
+  const h = parseInt(readToken(), 10);
+  if (!(w > 0 && h > 0)) return null;
+  const maxVal = (magic === 'P1' || magic === 'P4') ? 1 : parseInt(readToken(), 10);
+  if (!(maxVal > 0)) return null;
+  if (isBinary && pos < bytes.length) pos++; // single whitespace byte after header
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.createImageData(w, h);
+  const out = imgData.data;
+
+  if (magic === 'P1') {
+    let i = 0;
+    while (i < w * h && pos < bytes.length) {
+      const c = bytes[pos++];
+      if (c === 48 || c === 49) {
+        const v = c === 49 ? 0 : 255;
+        const o = i * 4;
+        out[o] = v; out[o + 1] = v; out[o + 2] = v; out[o + 3] = 255;
+        i++;
+      }
+    }
+  } else if (magic === 'P2') {
+    for (let i = 0; i < w * h; i++) {
+      const v = Math.round((parseInt(readToken(), 10) || 0) * 255 / maxVal);
+      const o = i * 4;
+      out[o] = v; out[o + 1] = v; out[o + 2] = v; out[o + 3] = 255;
+    }
+  } else if (magic === 'P3') {
+    for (let i = 0; i < w * h; i++) {
+      const o = i * 4;
+      out[o] = Math.round((parseInt(readToken(), 10) || 0) * 255 / maxVal);
+      out[o + 1] = Math.round((parseInt(readToken(), 10) || 0) * 255 / maxVal);
+      out[o + 2] = Math.round((parseInt(readToken(), 10) || 0) * 255 / maxVal);
+      out[o + 3] = 255;
+    }
+  } else if (magic === 'P4') {
+    const rowBytes = Math.ceil(w / 8);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const byteVal = bytes[pos + y * rowBytes + (x >> 3)] || 0;
+        const bit = (byteVal >> (7 - (x & 7))) & 1;
+        const v = bit ? 0 : 255;
+        const o = (y * w + x) * 4;
+        out[o] = v; out[o + 1] = v; out[o + 2] = v; out[o + 3] = 255;
+      }
+    }
+  } else if (magic === 'P5') {
+    const twoByte = maxVal > 255;
+    for (let i = 0; i < w * h; i++) {
+      const raw = twoByte ? ((bytes[pos++] << 8) | bytes[pos++]) : bytes[pos++];
+      const v = Math.round((raw || 0) * 255 / maxVal);
+      const o = i * 4;
+      out[o] = v; out[o + 1] = v; out[o + 2] = v; out[o + 3] = 255;
+    }
+  } else if (magic === 'P6') {
+    const twoByte = maxVal > 255;
+    for (let i = 0; i < w * h; i++) {
+      const o = i * 4;
+      const r = twoByte ? ((bytes[pos++] << 8) | bytes[pos++]) : bytes[pos++];
+      const g = twoByte ? ((bytes[pos++] << 8) | bytes[pos++]) : bytes[pos++];
+      const b = twoByte ? ((bytes[pos++] << 8) | bytes[pos++]) : bytes[pos++];
+      out[o] = Math.round((r || 0) * 255 / maxVal);
+      out[o + 1] = Math.round((g || 0) * 255 / maxVal);
+      out[o + 2] = Math.round((b || 0) * 255 / maxVal);
+      out[o + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return canvas;
+}
+
+export async function decodeSpecialtyFileToCanvas(file) {
   const name = file.name.toLowerCase();
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   const view = new DataView(buf);
 
-  // QOI
+  // QOI (magic 'qoif')
   if (bytes.length > 14 && bytes[0] === 0x71 && bytes[1] === 0x6f && bytes[2] === 0x69 && bytes[3] === 0x66) {
     const w = view.getUint32(4, false);
     const h = view.getUint32(8, false);
-    if (w * h > maxPixels) throw new Error('This image is too large to process in the browser (max ~50 megapixels). Please resize it first.');
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
@@ -429,7 +531,13 @@ export async function decodeSpecialtyFileToCanvas(file, maxPixels) {
     return canvas;
   }
 
-  // TGA (uncompressed 24/32-bit)
+  // PNM (P1..P6: PBM, PGM, PPM) by magic header
+  if (bytes.length > 7 && bytes[0] === 0x50 && bytes[1] >= 0x31 && bytes[1] <= 0x36 && (bytes[2] <= 32 || bytes[2] === 35)) {
+    const pnmCanvas = decodePNM(bytes);
+    if (pnmCanvas) return pnmCanvas;
+  }
+
+  // TGA (uncompressed & RLE: 8-bit grayscale, 24-bit BGR, 32-bit BGRA)
   if (name.endsWith('.tga') && bytes.length > 18) {
     const idLen = bytes[0];
     const imageType = bytes[2];
@@ -437,9 +545,10 @@ export async function decodeSpecialtyFileToCanvas(file, maxPixels) {
     const h = view.getUint16(14, true);
     const bpp = bytes[16];
     const desc = bytes[17];
-    if (w * h > maxPixels) throw new Error('This image is too large to process in the browser (max ~50 megapixels). Please resize it first.');
-    if (imageType !== 2 || (bpp !== 24 && bpp !== 32)) {
-      throw new Error('Only uncompressed 24-bit and 32-bit TGA files are supported.');
+    const isUncompressed = imageType === 2 || imageType === 3;
+    const isRle = imageType === 10 || imageType === 11;
+    if ((!isUncompressed && !isRle) || (bpp !== 8 && bpp !== 24 && bpp !== 32)) {
+      throw new Error(`Unsupported TGA variant (type ${imageType}, ${bpp}-bit).`);
     }
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
@@ -448,29 +557,65 @@ export async function decodeSpecialtyFileToCanvas(file, maxPixels) {
     const topOrigin = Boolean(desc & 0x20);
     const stride = bpp / 8;
     let src = 18 + idLen;
-    for (let y = 0; y < h; y++) {
+
+    const writePixel = (pxIndex, r, g, b, a) => {
+      const x = pxIndex % w;
+      const y = Math.floor(pxIndex / w);
       const dy = topOrigin ? y : h - 1 - y;
-      for (let x = 0; x < w; x++) {
-        const di = (dy * w + x) * 4;
-        imgData.data[di + 2] = bytes[src];
-        imgData.data[di + 1] = bytes[src + 1];
-        imgData.data[di] = bytes[src + 2];
-        imgData.data[di + 3] = stride === 4 ? bytes[src + 3] : 255;
-        src += stride;
+      const di = (dy * w + x) * 4;
+      imgData.data[di] = r;
+      imgData.data[di + 1] = g;
+      imgData.data[di + 2] = b;
+      imgData.data[di + 3] = a;
+    };
+
+    const readPixel = () => {
+      if (stride === 1) {
+        const v = bytes[src++];
+        return [v, v, v, 255];
+      }
+      const b = bytes[src++], g = bytes[src++], r = bytes[src++];
+      const a = stride === 4 ? bytes[src++] : 255;
+      return [r, g, b, a];
+    };
+
+    const total = w * h;
+    if (isUncompressed) {
+      for (let i = 0; i < total; i++) {
+        const [r, g, b, a] = readPixel();
+        writePixel(i, r, g, b, a);
+      }
+    } else {
+      let i = 0;
+      while (i < total && src < bytes.length) {
+        const header = bytes[src++];
+        const count = (header & 0x7f) + 1;
+        if (header & 0x80) {
+          const [r, g, b, a] = readPixel();
+          for (let k = 0; k < count && i < total; k++, i++) writePixel(i, r, g, b, a);
+        } else {
+          for (let k = 0; k < count && i < total; k++, i++) {
+            const [r, g, b, a] = readPixel();
+            writePixel(i, r, g, b, a);
+          }
+        }
       }
     }
     ctx.putImageData(imgData, 0, 0);
     return canvas;
   }
 
-  // TIFF via UTIF (if loaded)
-  if ((name.endsWith('.tif') || name.endsWith('.tiff')) && typeof UTIF !== 'undefined') {
+  // TIFF via UTIF (magic bytes II*\0 or MM\0* or .tif/.tiff extension)
+  const isTiffMagic = bytes.length >= 4 && (
+    (bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2a && bytes[3] === 0x00) ||
+    (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0x00 && bytes[3] === 0x2a)
+  );
+  if ((isTiffMagic || name.endsWith('.tif') || name.endsWith('.tiff')) && typeof UTIF !== 'undefined') {
     const ifds = UTIF.decode(buf);
     if (!ifds.length) throw new Error('Invalid or empty TIFF file.');
     UTIF.decodeImage(buf, ifds[0]);
     const w = ifds[0].width;
     const h = ifds[0].height;
-    if (w * h > maxPixels) throw new Error('This image is too large to process in the browser (max ~50 megapixels). Please resize it first.');
     const rgba = UTIF.toRGBA8(ifds[0]);
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
