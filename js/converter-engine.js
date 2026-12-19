@@ -2,7 +2,7 @@
 // Reliable sequential browser media engine:
 // 1. Strict toBlob MIME verification + lazy WASM fallback (@jsquash/avif, @jsquash/webp)
 // 2. Upgraded iOS 18+ HEIC decoder (libheif-js@1.23.5 WASM)
-// 3. Pre-decode 50 MP / 100 MB pixel budget check + null-blob guard + sequential loop
+// 3. Unrestricted upload size/format support with smart resize-on-decode & sequential loop
 // 4. Per-row try/catch error reporting, Object URL lifecycle tracking, streaming ZIP
 
 import { isHeicFile, decodeHeicToCanvas } from './heic-decoder.js';
@@ -21,10 +21,9 @@ import {
   decodeSpecialtyFileToCanvas
 } from './formats.js';
 
-export const MAX_PIXELS = 50_000_000;            // 50 megapixels
-export const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB
-const TOO_LARGE_MSG =
-  'This image is too large to process in the browser (max ~50 megapixels). Please resize it first.';
+// Browser canvas safety ceiling (used only to auto-scale if a canvas would exceed browser limits)
+const SAFE_CANVAS_SIDE = 16384;
+const SAFE_CANVAS_PIXELS = 200_000_000;
 
 const FORMAT_LABELS = {
   'image/jpeg': 'JPG',
@@ -158,15 +157,7 @@ async function peekImageDimensions(file) {
   return null;
 }
 
-async function assertMemoryBudget(file) {
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error(TOO_LARGE_MSG);
-  }
-  const dims = await peekImageDimensions(file);
-  if (dims && dims.width * dims.height > MAX_PIXELS) {
-    throw new Error(TOO_LARGE_MSG);
-  }
-}
+// No hard file size or pixel rejection; dims are used only for resize-on-decode optimization
 
 // ============================================================================
 // STRICT FORMAT VERIFICATION + WASM FALLBACK
@@ -202,10 +193,6 @@ async function encodeViaWasmFallback(canvas, requestedMime, quality) {
 export async function encodeCanvasVerified(canvas, requestedMime, quality = 0.85) {
   const targetMime = normalizeMime(requestedMime);
   const formatLabel = FORMAT_LABELS[targetMime] || targetMime.replace('image/', '').toUpperCase();
-
-  if (canvas.width * canvas.height > MAX_PIXELS) {
-    throw new Error(TOO_LARGE_MSG);
-  }
 
   const blob = await new Promise((resolve) => {
     canvas.toBlob((result) => resolve(result), targetMime, quality);
@@ -459,30 +446,75 @@ async function encodeWithTargetSize(canvas, format, defaultQuality, targetKb) {
   return bestBlob;
 }
 
-async function decodeFileToCanvas(file) {
-  await assertMemoryBudget(file);
-
-  if (await isHeicFile(file)) {
-    return decodeHeicToCanvas(file, MAX_PIXELS);
-  }
-
-  // Try specialty decoders (QOI, TGA, TIFF) first when applicable
-  const specialty = await decodeSpecialtyFileToCanvas(file, MAX_PIXELS);
-  if (specialty) return specialty;
-
-  // Standard native browser decode
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+async function decodeViaImageElement(file) {
+  const url = URL.createObjectURL(file);
   try {
-    if (bitmap.width * bitmap.height > MAX_PIXELS) {
-      throw new Error(TOO_LARGE_MSG);
-    }
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(`Unsupported or unreadable file format: "${file.name}".`));
+      el.src = url;
+    });
+    const w = img.naturalWidth || img.width || 1024;
+    const h = img.naturalHeight || img.height || 1024;
+    const scale = Math.min(1, SAFE_CANVAS_SIDE / w, SAFE_CANVAS_SIDE / h, Math.sqrt(SAFE_CANVAS_PIXELS / (w * h)));
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas;
   } finally {
-    bitmap.close();
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function decodeFileToCanvas(file, options = {}) {
+  if (await isHeicFile(file)) {
+    return decodeHeicToCanvas(file);
+  }
+
+  // Try specialty decoders (QOI, PNM, TGA, TIFF) first when applicable
+  const specialty = await decodeSpecialtyFileToCanvas(file);
+  if (specialty) return specialty;
+
+  // Determine if we can resize-on-decode for huge images to keep memory low
+  const dims = await peekImageDimensions(file);
+  const bitmapOpts = { imageOrientation: 'from-image' };
+  if (dims && dims.width > 0 && dims.height > 0) {
+    let targetScale = 1;
+    if (options.resizeMode === 'resize' && options.maxSize) {
+      targetScale = Math.min(targetScale, options.maxSize / dims.width, options.maxSize / dims.height);
+    }
+    targetScale = Math.min(
+      targetScale,
+      SAFE_CANVAS_SIDE / dims.width,
+      SAFE_CANVAS_SIDE / dims.height,
+      Math.sqrt(SAFE_CANVAS_PIXELS / (dims.width * dims.height))
+    );
+    if (targetScale < 1) {
+      bitmapOpts.resizeWidth = Math.max(1, Math.round(dims.width * targetScale));
+      bitmapOpts.resizeHeight = Math.max(1, Math.round(dims.height * targetScale));
+      bitmapOpts.resizeQuality = 'high';
+    }
+  }
+
+  // Standard native browser decode, with <img> fallback for SVG / edge formats
+  try {
+    const bitmap = await createImageBitmap(file, bitmapOpts);
+    try {
+      const w = bitmap.width;
+      const h = bitmap.height;
+      const scale = Math.min(1, SAFE_CANVAS_SIDE / w, SAFE_CANVAS_SIDE / h, Math.sqrt(SAFE_CANVAS_PIXELS / (w * h)));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return decodeViaImageElement(file);
   }
 }
 
@@ -565,7 +597,7 @@ export async function runSequentialBatch({ queue, options, onRowStatus, onProgre
 
       let canvas = null;
       try {
-        canvas = await decodeFileToCanvas(file);
+        canvas = await decodeFileToCanvas(file, options);
         canvas = applyTransforms(canvas, options, logoBitmap);
 
         let blob;
