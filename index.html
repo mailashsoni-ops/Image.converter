@@ -301,6 +301,136 @@
         display: none;
       }
     }
+
+    /* Visual How It Works guide */
+    .hiw-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 26px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    .hiw-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .hiw-node.is-private {
+      background: var(--trust-bg);
+      border-color: var(--trust-border);
+      color: var(--trust-text);
+    }
+    .hiw-arrow {
+      color: var(--text-faint);
+      font-weight: 700;
+    }
+    .hiw-steps-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .hiw-guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .hiw-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hiw-tab {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .hiw-tab:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hiw-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .hiw-panel {
+      display: none;
+    }
+    .hiw-panel.active {
+      display: block;
+    }
+    .hiw-recipes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .hiw-recipe {
+      padding: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .hiw-recipe-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .hiw-recipe p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .hiw-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+    @media (max-width: 900px) {
+      .hiw-steps-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      .hiw-steps-4 {
+        grid-template-columns: 1fr;
+      }
+      .hiw-arrow {
+        display: none;
+      }
+    }
   </style>
 
   <!-- Lightweight Libraries for Streaming ZIP, PDF & TIFF Input -->
@@ -755,38 +885,169 @@
       </div>
     </section>
 
-    <!-- ================= 2. SIMPLIFIED 3-STEP FLOW ================= -->
+    <!-- ================= 2. VISUAL HOW IT WORKS GUIDE ================= -->
     <section class="section" id="how-it-works">
       <div class="container">
         <div class="section-header">
-          <h2>How It Works in 3 Simple Steps</h2>
-          <p>No sign-up, no waiting in upload queues, and no surprise format fallbacks.</p>
+          <h2>How It Works — Simple Visual Guide</h2>
+          <p>Everything runs privately on your device with unlimited file count, no file-picker restrictions, and no upload waiting.</p>
         </div>
-        <div class="steps-grid">
+
+        <!-- Visual Local Pipeline Strip -->
+        <div class="hiw-flow" aria-label="Local conversion flow">
+          <div class="hiw-node"><span>📥</span> Drop / Paste Files</div>
+          <span class="hiw-arrow" aria-hidden="true">→</span>
+          <div class="hiw-node"><span>💻</span> Runs Inside Your Browser</div>
+          <span class="hiw-arrow" aria-hidden="true">→</span>
+          <div class="hiw-node"><span>✅</span> Format Verified</div>
+          <span class="hiw-arrow" aria-hidden="true">→</span>
+          <div class="hiw-node is-private"><span>🔒</span> Zero Uploads • Download / ZIP</div>
+        </div>
+
+        <!-- 4 Simple Steps -->
+        <div class="hiw-steps-4">
           <article class="step-card">
             <div class="step-top">
-              <div class="step-icon" aria-hidden="true">📥</div>
+              <div class="step-icon" aria-hidden="true">🧭</div>
               <span class="step-num">Step 01</span>
             </div>
-            <h3>Drop your images</h3>
-            <p>Drag and drop one photo or an entire batch—or paste straight from your clipboard.</p>
+            <h3>Pick mode (or just drop)</h3>
+            <p>Choose <strong>Image</strong>, <strong>Video</strong>, or <strong>Audio</strong> at the top—or simply drop any file and the app switches modes automatically.</p>
           </article>
           <article class="step-card">
             <div class="step-top">
-              <div class="step-icon" aria-hidden="true">🎛️</div>
+              <div class="step-icon" aria-hidden="true">📂</div>
               <span class="step-num">Step 02</span>
             </div>
-            <h3>Pick a format</h3>
-            <p>Choose from 17 outputs like WebP, AVIF, JPG, PNG, or PDF. Open Advanced mode only if you need extras.</p>
+            <h3>Upload unlimited files</h3>
+            <p>Drop anywhere on the page, browse multiple files, or paste with <code>Ctrl+V</code>. No file-type lock and no artificial size or count cap.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-top">
+              <div class="step-icon" aria-hidden="true">🎯</div>
+              <span class="step-num">Step 03</span>
+            </div>
+            <h3>Choose format &amp; quality</h3>
+            <p>Tap a quick chip (<code>JPG</code>, <code>PNG</code>, <code>MP4</code>, <code>MP3</code>, <code>→ MP3</code>), search <strong>102 outputs</strong>, and pick <code>60%</code>–<code>100%</code> quality.</p>
           </article>
           <article class="step-card">
             <div class="step-top">
               <div class="step-icon" aria-hidden="true">⚡</div>
-              <span class="step-num">Step 03</span>
+              <span class="step-num">Step 04</span>
             </div>
-            <h3>Download instantly</h3>
-            <p>Every output is verified locally before download. Grab individual files or a streamed ZIP archive.</p>
+            <h3>Convert &amp; download</h3>
+            <p>Click <strong>Convert</strong> (or <code>Ctrl+Enter</code>). Watch live %, cancel anytime, retry failed items, or grab one streamed <strong>ZIP</strong>.</p>
           </article>
+        </div>
+
+        <!-- Interactive Mode-by-Mode Guide -->
+        <div class="hiw-guide-card">
+          <div class="hiw-tabs" role="tablist" aria-label="How to use guide by mode">
+            <button type="button" class="hiw-tab active" role="tab" aria-selected="true" data-hiw="image">🖼️ Images (48 outputs)</button>
+            <button type="button" class="hiw-tab" role="tab" aria-selected="false" data-hiw="video">🎬 Videos (28 outputs)</button>
+            <button type="button" class="hiw-tab" role="tab" aria-selected="false" data-hiw="audio">🎵 Audio (26 outputs)</button>
+            <button type="button" class="hiw-tab" role="tab" aria-selected="false" data-hiw="tips">⚡ Pro Tips &amp; Limits</button>
+          </div>
+
+          <div class="hiw-panel active" data-hiw-panel="image">
+            <div class="hiw-recipes">
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">📱 iPhone HEIC → JPG (100%)</div>
+                <p>Drop your <code>.heic</code> / <code>.heif</code> photos (including iOS 18+). Default output is already <strong>JPG @ 100%</strong>—just click Convert.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎨 Huge PSD / PSB / RAW → JPG or PNG</div>
+                <p>Photoshop <code>.psd</code>/<code>.psb</code> files read only the composite layer via slicing (skipping heavy layer RAM). Camera RAW extracts the largest embedded JPEG preview.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🌐 Optimize for Web &amp; Target KB</div>
+                <p>Tap <strong>WEBP</strong> or <strong>AVIF</strong>, or open <strong>Advanced → Size &amp; Quality</strong> to resize, auto-trim borders, or aim for a specific KB size.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">📄 PDF, Icons, Vector &amp; Scientific</div>
+                <p>Export to <strong>PDF</strong>, <strong>AI</strong>, <strong>SVG/SVGZ</strong>, <strong>EPS/PS</strong>, <strong>ICO/CUR</strong>, <strong>Favicon Pack (.zip)</strong>, <strong>DDS</strong>, <strong>HDR</strong>, <strong>FITS</strong>, <strong>NRRD</strong>, and more.</p>
+              </div>
+            </div>
+            <div class="hiw-footer-bar">
+              <span><strong>Works offline</strong> after load (HEIC/JXL/PDF/AVIF fallback fetch WASM once on first use).</span>
+              <button type="button" class="btn-primary hiw-try-btn" data-launch-mode="image" style="min-height:38px; padding:0 16px;">Open Image Converter →</button>
+            </div>
+          </div>
+
+          <div class="hiw-panel" data-hiw-panel="video">
+            <div class="hiw-recipes">
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎥 Convert Any Video → MP4 / MKV / MOV</div>
+                <p>Drop <code>.mkv</code>, <code>.avi</code>, <code>.mov</code>, <code>.wmv</code>, <code>.flv</code>, <code>.webm</code>, <code>.ts</code>, <code>.3gp</code>, or <code>.mxf</code>. Odd dimensions auto-scale to even pixels so H.264 never fails.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎵 Quick Video → MP3 Extraction</div>
+                <p>In Video mode, tap the dashed <strong>→ MP3</strong> chip to jump straight into Audio mode and extract sound from any video file.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">⏳ First-Time Engine Load</div>
+                <p>On your very first Video/Audio job, the browser downloads <strong>FFmpeg.wasm (~30 MB)</strong> once and caches it—every file converts locally after that.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🛑 Safe Sequential Encoding &amp; Cancel</div>
+                <p>Videos encode one at a time with live <code>%</code> progress. Hit <strong>Cancel</strong> anytime to stop immediately and free memory.</p>
+              </div>
+            </div>
+            <div class="hiw-footer-bar">
+              <span>Tip: Run via <code>http://localhost</code> or HTTPS (not <code>file://</code>) for FFmpeg.wasm.</span>
+              <button type="button" class="btn-primary hiw-try-btn" data-launch-mode="video" style="min-height:38px; padding:0 16px;">Open Video Converter →</button>
+            </div>
+          </div>
+
+          <div class="hiw-panel" data-hiw-panel="audio">
+            <div class="hiw-recipes">
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎧 Convert Any Audio → MP3 / M4A / OPUS</div>
+                <p>Slide quality or tap <code>60%</code>–<code>100%</code> to dial in target bitrate (~<code>64–320 kbps</code>) for universal playback or tiny files.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎼 Lossless Studio Formats</div>
+                <p>Export uncompressed or lossless audio as <strong>WAV</strong>, <strong>FLAC</strong>, <strong>ALAC (.m4a)</strong>, <strong>AIFF/AIF</strong>, <strong>CAF</strong>, <strong>WV</strong>, <strong>MKA</strong>, or raw <strong>PCM</strong>.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🎬 Extract Audio Directly from Video</div>
+                <p>Drop an <code>.mp4</code>, <code>.mkv</code>, or <code>.mov</code> while in Audio mode—it stays in Audio mode and strips out only the audio track cleanly.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">📞 Surround &amp; Legacy Voice</div>
+                <p>Supports <strong>AC3</strong>, <strong>DTS</strong>, <strong>WMA</strong>, <strong>AU/SND</strong>, <strong>VOC</strong>, <strong>AMR</strong>, <strong>AWB</strong>, <strong>GSM</strong>, and <strong>MP2</strong>.</p>
+              </div>
+            </div>
+            <div class="hiw-footer-bar">
+              <span>Batch convert dozens of tracks and grab them all inside a single ZIP archive.</span>
+              <button type="button" class="btn-primary hiw-try-btn" data-launch-mode="audio" style="min-height:38px; padding:0 16px;">Open Audio Converter →</button>
+            </div>
+          </div>
+
+          <div class="hiw-panel" data-hiw-panel="tips">
+            <div class="hiw-recipes">
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">♾️ Unlimited Uploads (No Artificial Caps)</div>
+                <p>There is <strong>zero file-count limit</strong>, <strong>no file-picker filter</strong>, and <strong>no hardcoded 50 MP / 100 MB rejection</strong>. Large batches process one file at a time to protect memory.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">💡 Huge Batches (200+ Files)</div>
+                <p>For very large batches or huge videos, uncheck <strong>Download batch as ZIP</strong> in <em>Advanced → Output Options</em> so each file saves and clears RAM immediately instead of staying inside one ZIP.</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">🧠 Honest Browser Hardware Note</div>
+                <p>Because processing runs on your device (never on a server), ultra-huge images auto-scale only above <code>16,384 px</code> / <code>200 MP</code>, and FFmpeg.wasm is bounded by browser WASM memory (~<code>2 GB</code>).</p>
+              </div>
+              <div class="hiw-recipe">
+                <div class="hiw-recipe-title">⌨️ Speed Shortcuts</div>
+                <p>Use <strong><code>Ctrl+V</code> / <code>Cmd+V</code></strong> to paste images, type in the format search box to jump straight to any codec, and press <strong><code>Ctrl+Enter</code></strong> to start converting.</p>
+              </div>
+            </div>
+            <div class="hiw-footer-bar">
+              <span>Every conversion verifies the real format — we never save a renamed PNG as another extension.</span>
+              <a href="#converter" class="btn-primary" style="min-height:38px; padding:0 16px;">Go to Converter ↑</a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -854,22 +1115,23 @@
             </div>
           </details>
           <details class="faq-item">
-            <summary>What is the maximum file size I can convert?</summary>
+            <summary>What is the maximum file size or number of files I can upload?</summary>
             <div class="faq-answer">
-              There is no artificial file size or megapixel upload limit—you can upload files of any size. Files are processed strictly one by one to keep memory usage low, and ultra-high-resolution images automatically scale only if needed to fit your browser's canvas limits.
+              There is <strong>no artificial file-count, file-size, or megapixel upload limit</strong>. Files process strictly one by one to keep memory usage low. For extremely large images, dimensions auto-scale only above browser canvas limits (<code>16,384 px</code> / <code>200 MP</code>). Video &amp; Audio via FFmpeg.wasm are bounded only by your browser's ~2 GB WebAssembly memory. For 200+ large files, unchecking ZIP export lets each file download and free memory immediately.
             </div>
           </details>
           <details class="faq-item">
             <summary>Does it work offline?</summary>
             <div class="faq-answer">
-              Yes. Once loaded, core conversions (JPG, PNG, WebP, BMP, TGA, ICO, QOI, PPM/PGM/PBM, GIF, TIFF, SVG, Base64) run completely offline. Optional WebAssembly modules (such as iOS 18+ HEIC decoding on non-Safari browsers or AVIF WASM fallback) load dynamically on first use.
+              Yes. Once loaded, core Image conversions run completely offline. Optional codecs (iOS 18+ HEIC, JXL, PDF input, AVIF/WebP WASM fallback, and FFmpeg.wasm for Video/Audio) load dynamically from CDN on first use and are cached by your browser.
             </div>
           </details>
           <details class="faq-item">
             <summary>What formats are supported?</summary>
             <div class="faq-answer">
-              <strong>20+ Inputs:</strong> JPG, PNG, WebP, AVIF, HEIC/HEIF (including iOS 18+), GIF, TIFF, BMP, TGA, ICO, QOI, SVG, and more.<br>
-              <strong>17 Outputs:</strong> JPG, PNG, WebP, AVIF, GIF, TIFF, BMP, TGA, ICO, QOI, PPM, PGM, PBM, SVG, PDF, Favicon Pack (.zip), and Base64 (.txt).
+              <strong>48 Image Outputs:</strong> JPG, JPEG, JFIF, PJPEG, PNG, WEBP, AVIF, JXL, GIF, PSD, PSB, ORA, PDF, AI, SVG, SVGZ, EPS, EPSF, PS, TIFF, TIF, ICO, CUR, Favicon Pack (.zip), Base64 (.txt), BMP, DIB, TGA, QOI, DDS, HDR, RGBE, PCX, SGI, RGB, RAS, PPM, PNM, PGM, PBM, PAM, WBMP, XBM, XPM, FITS, FIT, NRRD, ASC (plus input-only RAW preview extraction, KRA/SKETCH/FIG/VSDX/IDML previews, HEIC/HEIF, DICOM, and APNG).<br>
+              <strong>28 Video Outputs:</strong> MP4, MKV, WEBM, MOV, M4V, QT, AVI, WMV, ASF, FLV, F4V, SWF, OGV, OGG, MPG, MPEG, MPE, MPV, M2V, VOB, TS, MTS, M2TS, 3GP, 3G2, MXF, ROQ, YUV.<br>
+              <strong>26 Audio Outputs:</strong> MP3, WAV, M4A, AAC, FLAC, OGG, OGA, OPUS, ALAC, AIFF, AIF, AIFC, CAF, WV, MKA, PCM, WMA, AC3, DTS, AU, SND, VOC, AMR, AWB, GSM, MP2.
             </div>
           </details>
           <details class="faq-item">
@@ -1337,15 +1599,18 @@
       mobileConvertBtn.textContent = isBusy ? 'Converting...' : n ? `Convert (${n})` : 'Convert Now';
     }
 
-    function appendQueueRow(item) {
+    const NO_EAGER_THUMB_EXT = /\.(psd|psb|raw|dng|cr2|cr3|crw|nef|nrw|arw|srf|sr2|orf|rw2|raf|pef|srw|gpr|3fr|fff|iiq|rwl|x3f|erf|mrw|dcr|kdc|tiff?|tga|qoi|ppm|pgm|pbm|pnm|pam|hdr|rgbe|dds|pcx|sgi|rgb|ras|fits|fit|nrrd|asc|dcm|dicom|pdf|ai|eps|epsf|ps|ora|kra|sketch|fig|vsdx|idml|jxl|heic|heif|svgz|xbm|xpm|wbmp)$/i;
+    const LAZY_THUMB_BYTES = 25 * 1024 * 1024; // Avoid double-decoding >25 MB files into tiny 44px previews
+
+    function buildQueueRow(item) {
       const row = document.createElement('div');
       row.className = 'file-row';
       row.dataset.id = item.id;
-      const extBadge = (item.file.name.split('.').pop() || 'IMG').slice(0, 4).toUpperCase();
+      const extBadge = (item.file.name.includes('.') ? item.file.name.split('.').pop() : 'FILE').slice(0, 4).toUpperCase();
 
       row.innerHTML = `
         <div class="file-thumb-wrap">
-          <img class="file-thumb" alt="">
+          <img class="file-thumb" alt="" loading="lazy" decoding="async">
         </div>
         <div class="file-meta">
           <div class="file-name"></div>
@@ -1359,9 +1624,10 @@
       const wrap = row.querySelector('.file-thumb-wrap');
       const isVideo = currentMode === 'video' || /^video\//i.test(item.file.type);
       const isAudio = currentMode === 'audio' || /^audio\//i.test(item.file.type);
-      if (isVideo || isAudio) {
+      if (isVideo || isAudio || !item.thumbUrl) {
         wrap.textContent = extBadge;
-        wrap.classList.add(isVideo ? 'badge-video' : 'badge-audio');
+        if (isVideo) wrap.classList.add('badge-video');
+        else if (isAudio) wrap.classList.add('badge-audio');
       } else {
         img.src = item.thumbUrl;
         img.onerror = () => { wrap.textContent = extBadge; };
@@ -1375,7 +1641,7 @@
         updateQueueSummary();
       });
 
-      fileList.appendChild(row);
+      return row;
     }
 
     const AUTO_VIDEO_EXT = /\.(mp4|m4v|mov|avi|wmv|mkv|webm|flv|f4v|swf|vob|ogv|mts|m2ts|ts|qt|yuv|rm|rmvb|asf|amv|mpg|mpeg|mpe|mpv|m2v|3gp|3g2|mxf|roq|nsv)$/i;
@@ -1407,13 +1673,20 @@
       }
 
       clearBatchSummary();
+      // Batch DOM insertion via DocumentFragment so 500+ file uploads stay instant
+      const frag = document.createDocumentFragment();
       for (const file of arr) {
         const id = `f-${idSeq++}`;
-        const thumbUrl = createTrackedUrl(id, file);
+        const skipThumb = currentMode !== 'image'
+          || /^(video|audio)\//i.test(file.type)
+          || file.size > LAZY_THUMB_BYTES
+          || NO_EAGER_THUMB_EXT.test(file.name);
+        const thumbUrl = skipThumb ? null : createTrackedUrl(id, file);
         const item = { id, file, thumbUrl };
         queue.push(item);
-        appendQueueRow(item);
+        frag.appendChild(buildQueueRow(item));
       }
+      fileList.appendChild(frag);
       updateQueueSummary();
     }
 
@@ -1615,6 +1888,29 @@
 
     convertBtn.addEventListener('click', () => handleConvert());
     mobileConvertBtn.addEventListener('click', () => handleConvert());
+
+    // ---- How It Works Interactive Guide Tabs & Quick-Launch Buttons ----
+    const hiwTabs = document.querySelectorAll('.hiw-tab');
+    const hiwPanels = document.querySelectorAll('.hiw-panel');
+    hiwTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.hiw;
+        hiwTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        hiwPanels.forEach((p) => p.classList.toggle('active', p.dataset.hiwPanel === target));
+      });
+    });
+
+    document.querySelectorAll('.hiw-try-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.launchMode;
+        if (mode) setMediaMode(mode);
+        document.getElementById('converter').scrollIntoView({ behavior: 'smooth' });
+      });
+    });
   </script>
 </body>
 </html>
