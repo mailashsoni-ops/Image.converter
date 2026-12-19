@@ -127,7 +127,7 @@
             <!-- LEFT: Upload & Queue -->
             <div class="upload-pane">
               <!-- Hidden file input sits OUTSIDE dropZone to prevent click event recursion -->
-              <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif,.tga,.tiff,.tif,.qoi,.ppm,.pgm,.pbm,.ico,.bmp,.avif,.svg" hidden>
+              <input type="file" id="fileInput" multiple hidden>
 
               <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Drop images here or click to browse">
                 <div class="drop-icon" aria-hidden="true">
@@ -141,7 +141,7 @@
                 <div class="drop-hint">or paste from clipboard (Ctrl+V)</div>
                 <span class="btn-ghost" style="min-height:40px; padding:0 16px; pointer-events:none;">Browse Files</span>
                 <div class="drop-formats">
-                  Supports 20+ inputs: JPG, PNG, WebP, AVIF, HEIC (iOS 18+), TIFF, SVG, GIF, TGA, QOI &amp; more
+                  Any format &amp; any size: JPG, PNG, WebP, AVIF, HEIC (iOS 18+), TIFF, SVG, GIF, TGA, QOI, PNM &amp; more
                 </div>
               </div>
 
@@ -237,7 +237,7 @@
                       <div class="inline-2">
                         <div class="control-group">
                           <label class="label-row" for="maxSize">Max Size (px)</label>
-                          <input type="number" id="maxSize" value="1600" min="16" max="10000">
+                          <input type="number" id="maxSize" value="1600" min="16">
                         </div>
 
                         <div class="control-group">
@@ -252,7 +252,7 @@
                               </span>
                             </span>
                           </div>
-                          <input type="number" id="targetKb" placeholder="Optional (e.g. 200)" min="10" max="50000">
+                          <input type="number" id="targetKb" placeholder="Optional (e.g. 200)" min="1">
                         </div>
                       </div>
 
@@ -380,7 +380,7 @@
                 <!-- Desktop Convert CTA -->
                 <div class="desktop-convert-wrap">
                   <button type="button" class="btn-primary" id="convertBtn" disabled>Convert Images</button>
-                  <p class="privacy-note">Processed sequentially in memory • Max ~50 MP per image</p>
+                  <p class="privacy-note">Processed sequentially in memory • Any file size &amp; format</p>
                 </div>
               </div>
             </div>
@@ -511,7 +511,7 @@
           <details class="faq-item">
             <summary>What is the maximum file size I can convert?</summary>
             <div class="faq-answer">
-              To prevent browser tab crashes, Image Converter Pro checks image dimensions before decoding and caps individual files at roughly <strong>50 megapixels</strong> or <strong>100 MB</strong>. Files are also processed strictly one by one to keep memory usage low.
+              There is no artificial file size or megapixel upload limit—you can upload files of any size. Files are processed strictly one by one to keep memory usage low, and ultra-high-resolution images automatically scale only if needed to fit your browser's canvas limits.
             </div>
           </details>
           <details class="faq-item">
@@ -773,7 +773,7 @@
     let idSeq = 1;
     let isBusy = false;
 
-    const fmtBytes = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(2)} MB`;
+    const fmtBytes = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : b < 1073741824 ? `${(b / 1048576).toFixed(2)} MB` : `${(b / 1073741824).toFixed(2)} GB`;
 
     function updateQueueSummary() {
       const n = queue.length;
@@ -826,22 +826,12 @@
         return;
       }
       const arr = Array.from(rawList);
-      let skipped = 0;
-
       for (const file of arr) {
-        if (!file.type.startsWith('image/') && !SUPPORTED_EXT.test(file.name)) {
-          skipped++;
-          continue;
-        }
         const id = `f-${idSeq++}`;
         const thumbUrl = createTrackedUrl(id, file);
         const item = { id, file, thumbUrl };
         queue.push(item);
         appendQueueRow(item);
-      }
-
-      if (skipped > 0) {
-        showToast(`Skipped ${skipped} unsupported file(s).`, 'error');
       }
       updateQueueSummary();
     }
